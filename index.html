@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>FilaZero - Admin</title>
+<style>
+body{
+font-family: Arial;
+background:#111827;
+color:white;
+text-align:center;
+padding:30px;
+}
+button{
+padding:10px 20px;
+margin:10px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+.proximo{background:#22c55e;color:white;}
+.reset{background:#ef4444;color:white;}
+.card{
+background:#1f2937;
+padding:20px;
+margin:20px auto;
+width:400px;
+border-radius:12px;
+}
+</style>
+</head>
+<body>
+
+<h1>PAINEL ADMIN</h1>
+
+<button class="proximo" onclick="chamarProximo()">Chamar Próximo</button>
+<button class="reset" onclick="resetarFila()">Resetar Fila</button>
+
+<div class="card">
+<h3>Chamando agora:</h3>
+<p id="atual">-</p>
+</div>
+
+<div class="card">
+<h3>Fila:</h3>
+<ul id="lista"></ul>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot, updateDoc, doc, query, orderBy, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyDMAgFC7VyBlXe83nypNDlTiGqe-yfCe3Q",
+authDomain: "filazero-e35cb.firebaseapp.com",
+projectId: "filazero-e35cb",
+storageBucket: "filazero-e35cb.firebasestorage.app",
+messagingSenderId: "652913431207",
+appId: "1:652913431207:web:358aed6ec24ecebd3f0182"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let atualNumero = null;
+
+async function chamarProximo(){
+const snapshot = await getDocs(query(collection(db,"fila"), orderBy("numero")));
+for(const item of snapshot.docs){
+let dados = item.data();
+if(dados.status==="esperando"){
+await updateDoc(doc(db,"fila",item.id),{status:"chamando"});
+atualNumero = dados.numero;
+break;
+}
+}
+}
+
+async function resetarFila(){
+const snapshot = await getDocs(collection(db,"fila"));
+for(const item of snapshot.docs){
+await deleteDoc(doc(db,"fila",item.id));
+}
+document.getElementById("atual").innerText = "-";
+}
+
+window.chamarProximo = chamarProximo;
+window.resetarFila = resetarFila;
+
+onSnapshot(query(collection(db,"fila"), orderBy("numero")), (snapshot)=>{
+let lista = document.getElementById("lista");
+lista.innerHTML="";
+let atual="-";
+
+snapshot.docs.forEach(docSnap=>{
+let dados = docSnap.data();
+let li = document.createElement("li");
+li.innerText = dados.numero + " - " + dados.nome + " ("+dados.status+")";
+lista.appendChild(li);
+if(dados.status==="chamando"){
+atual = dados.numero;
+}
+});
+
+document.getElementById("atual").innerText = atual;
+});
+</script>
+
+</body>
+</html>
